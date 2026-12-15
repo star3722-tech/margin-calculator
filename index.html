@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>마진정석 | 셀러 실마진 계산기 — 쿠팡·스마트스토어·쇼피·아마존 수수료·환율·관부가세 반영</title>
+<meta name="description" content="판매가·매입가·환율·채널 수수료·관부가세·반품·광고비를 넣으면 건당 순이익, 마진율, 손익분기 ROAS, 권장 판매가를 바로 계산합니다. 요율 출처와 확인일을 함께 표시합니다. 회원가입·파일 업로드 없이 브라우저에서만 동작합니다.">
+<meta name="robots" content="index,follow">
+<meta name="theme-color" content="#1f4fd8">
+<!-- 배포 주소: https://star3722-tech.github.io/margin-calculator/ (도메인을 바꾸면 canonical·og:url·sitemap.xml·robots.txt 4곳을 함께 고치세요) -->
+<link rel="canonical" href="https://star3722-tech.github.io/margin-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="마진정석">
+<meta property="og:title" content="마진정석 | 셀러 실마진 계산기 — 수수료·환율·관부가세 반영">
+<meta property="og:description" content="상품 하나를 팔면 실제로 얼마가 남는지, 손익분기 ROAS와 권장 판매가까지 한 화면에서 계산합니다.">
+<meta property="og:url" content="https://star3722-tech.github.io/margin-calculator/">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="셀러 실마진 계산기">
+<meta name="twitter:description" content="수수료·환율·관부가세·반품·광고비를 반영한 건당 순이익과 손익분기 ROAS 계산기.">
+<style>
+  :root{
+    --ink:#16181d; --ink2:#4a5060; --ink3:#767d8f;
+    --line:#e3e6ec; --bg:#f6f7f9; --card:#fff;
+    --accent:#1f4fd8; --accent-soft:#eef2ff;
+    --good:#0e7a53; --good-soft:#e7f6ef;
+    --warn:#b45309; --warn-soft:#fff4e5;
+    --bad:#b42318; --bad-soft:#fdecea;
+    --r:14px; --shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.06);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","맑은 고딕",system-ui,-apple-system,"Segoe UI",sans-serif;
+    line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent)}
+  .skip{position:absolute;left:-9999px}
+  .skip:focus{left:8px;top:8px;background:#fff;padding:8px 12px;border-radius:8px;z-index:99}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 18px}
+  /* header */
+  .site-head{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  .site-head .row{display:flex;align-items:center;gap:16px;justify-content:space-between;padding:12px 0;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:-.02em;font-size:16px;color:var(--ink);text-decoration:none}
+  .brand .mark{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,#1f4fd8,#5b8cff);display:grid;place-items:center;color:#fff;font-size:13px;font-weight:800}
+  nav.links{display:flex;gap:14px;flex-wrap:wrap;font-size:13.5px}
+  nav.links a{color:var(--ink2);text-decoration:none;padding:4px 0}
+  nav.links a:hover{color:var(--accent)}
+  /* hero */
+  .hero{padding:34px 0 8px}
+  .hero h1{font-size:30px;line-height:1.25;letter-spacing:-.03em;margin:0 0 10px}
+  .hero p{margin:0;max-width:760px;color:var(--ink2);font-size:15px}
+  .pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--ink2)}
+  .pill.ok{background:var(--good-soft);border-color:#c9e9d9;color:var(--good)}
+  /* layout */
+  main{padding-bottom:50px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:20px}
+  .card + .card{margin-top:16px}
+  .card h2{font-size:16px;margin:0 0 4px;letter-spacing:-.01em}
+  .card h3{font-size:14px;margin:16px 0 8px}
+  .card .hint{color:var(--ink3);font-size:12.5px;margin:0 0 14px}
+  .calc{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:18px;align-items:start;margin-top:22px}
+  @media (max-width:960px){.calc{grid-template-columns:1fr}}
+  .res-col{position:sticky;top:70px}
+  @media (max-width:960px){.res-col{position:static}}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  @media (max-width:560px){.grid2,.grid3{grid-template-columns:1fr}}
+  .field{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .field label{font-size:12.5px;font-weight:700;color:var(--ink2)}
+  .field .sub{font-size:11.5px;color:var(--ink3);font-weight:400}
+  input[type=number],input[type=text],select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-size:14px;color:var(--ink);outline:none}
+  input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(31,79,216,.12)}
+  .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .seg button{flex:1;padding:9px 6px;border:0;background:#fff;font:inherit;font-size:12.5px;cursor:pointer;color:var(--ink2)}
+  .seg button[aria-pressed=true]{background:var(--accent-soft);color:#1e3a8a;font-weight:800}
+  .btn{padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:var(--ink)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+  a.btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
+  table.data input[type=number]{padding:6px 8px;font-size:12.5px}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+  /* result */
+  .big{background:linear-gradient(180deg,#fbfcff,#f2f5ff);border:1px solid #dfe6fb;border-radius:var(--r);padding:16px;margin-bottom:14px}
+  .big .k{font-size:12px;font-weight:800;color:#34457a;letter-spacing:.02em}
+  .big .v{font-size:34px;font-weight:800;letter-spacing:-.03em;margin:2px 0 0;font-variant-numeric:tabular-nums;line-height:1.15}
+  .big .v.bad{color:var(--bad)} .big .v.good{color:var(--good)} .big .v.warn{color:var(--warn)}
+  .big .m{font-size:13px;color:var(--ink2);margin-top:2px}
+  table.kv{width:100%;border-collapse:collapse;font-size:13.5px}
+  table.kv th{text-align:left;font-weight:500;color:var(--ink2);padding:7px 0;border-bottom:1px solid var(--line)}
+  table.kv td{text-align:right;padding:7px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+  table.kv tr:last-child th,table.kv tr:last-child td{border-bottom:0}
+  table.kv tr.hl th,table.kv tr.hl td{color:var(--ink);font-weight:800}
+  .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:800}
+  .badge.good{background:var(--good-soft);color:var(--good)}
+  .badge.warn{background:var(--warn-soft);color:var(--warn)}
+  .badge.bad{background:var(--bad-soft);color:var(--bad)}
+  details.math{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px;font-size:12.5px;color:var(--ink2)}
+  details.math summary{cursor:pointer;font-weight:700;font-size:13px}
+  details.math p{margin:8px 0 0}
+  details.math code{background:#f3f4f7;padding:1px 5px;border-radius:5px;font-size:12px}
+  .err{color:var(--bad);font-size:12.5px;min-height:18px;margin-top:8px}
+  /* tables */
+  .tbl-wrap{overflow-x:auto;margin-top:10px}
+  table.data{width:100%;border-collapse:collapse;font-size:12.5px;min-width:640px}
+  table.data th{background:#f2f4f8;color:var(--ink2);font-weight:800;text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+  table.data td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+  table.data td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  table.data tr:hover td{background:#fafbff}
+  table.data a{font-size:11.5px;word-break:break-all}
+  .st{font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;white-space:nowrap}
+  .st.official{background:var(--good-soft);color:var(--good)}
+  .st.uncertain{background:var(--warn-soft);color:var(--warn)}
+  .st.unknown{background:var(--bad-soft);color:var(--bad)}
+  /* sections */
+  section.block{margin-top:34px}
+  section.block > h2{font-size:21px;letter-spacing:-.02em;margin:0 0 6px}
+  section.block > .lead{color:var(--ink2);font-size:14px;margin:0 0 14px;max-width:820px}
+  .notice{background:var(--warn-soft);border:1px solid #fde3bd;color:#7c4a03;border-radius:var(--r);padding:12px 14px;font-size:13px}
+  .note{background:#f2f4f8;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:12.5px;color:var(--ink2)}
+  /* cta */
+  .cta-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:760px){.cta-grid{grid-template-columns:1fr}}
+  .cta{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow)}
+  .cta h3{margin:0 0 6px;font-size:15px}
+  .cta p{margin:0 0 12px;color:var(--ink2);font-size:13px}
+  .cta ul{margin:0 0 14px 18px;padding:0;font-size:12.5px;color:var(--ink2)}
+  .cta li{margin:3px 0}
+  .price{font-weight:800;font-size:15px;color:var(--ink)}
+  .soon{font-size:11.5px;color:var(--ink3);margin-top:6px}
+  /* faq */
+  details.faq{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+  details.faq summary{cursor:pointer;font-weight:800;font-size:14px}
+  details.faq p{margin:10px 0 0;color:var(--ink2);font-size:13.5px}
+  /* footer */
+  footer.site{background:#fff;border-top:1px solid var(--line);padding:26px 0 40px;color:var(--ink3);font-size:12.5px}
+  footer.site p{margin:0 0 8px;max-width:900px}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:#16181d;color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:60}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media print{
+    .site-head,nav.links,.btn-row,#compare,#settle,#fees,#examples,#faq,#upgrade,#privacy,footer.site,.pills,.toast{display:none!important}
+    body{background:#fff}
+    .calc{display:block}
+    .card{box-shadow:none;border:0;padding:0}
+    .big{background:#fff}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#calc">본문 바로가기</a>
+
+<header class="site-head">
+  <div class="wrap row">
+    <a class="brand" href="#top"><span class="mark">M</span><span id="brandName">마진정석</span></a>
+    <nav class="links" aria-label="주요 메뉴">
+      <a href="#calc">계산기</a>
+      <a href="#compare">채널 비교</a>
+      <a href="#settle">정산 차액 점검</a>
+      <a href="#fees">수수료 출처</a>
+      <a href="#examples">계산 예시</a>
+      <a href="#faq">자주 묻는 질문</a>
+      <a href="#upgrade">엑셀 시트</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="wrap">
+    <section class="hero">
+      <h1>상품 하나를 팔면, 실제로 얼마가 남을까</h1>
+      <p>판매가에서 수수료만 빼면 마진이 아닙니다. 매입가·국제배송·관부가세·반품·광고비까지 반영한 <strong>건당 순이익</strong>과
+        <strong>손익분기 ROAS</strong>, <strong>목표 마진을 만드는 판매가</strong>를 한 화면에서 계산합니다.
+        요율은 각 플랫폼 공개 자료를 확인해 출처·확인일과 함께 표시했습니다.</p>
+      <div class="pills">
+        <span class="pill ok">🔒 입력값은 브라우저 밖으로 나가지 않습니다</span>
+        <span class="pill">회원가입 없음</span>
+        <span class="pill">파일 업로드 없음</span>
+        <span class="pill">요율 확인일 <strong>2026-12-15</strong></span>
+      </div>
+    </section>
+
+    <div class="calc" id="calc">
+      <!-- ───────────── 입력 -->
+      <form class="card" id="calcForm" autocomplete="off" onsubmit="return false">
+        <h2>1. 상품과 원가</h2>
+        <p class="hint">매입 통화와 판매 통화를 따로 넣을 수 있습니다. 위안으로 사서 바트로 파는 조합도 계산됩니다.</p>
+        <div class="grid3">
+          <div class="field">
+            <label for="costCur">매입 통화</label>
+            <select id="costCur"></select>
+          </div>
+          <div class="field">
+            <label for="cost">매입가 <span class="sub">(1개)</span></label>
+            <input id="cost" type="number" min="0" step="0.01" value="45" inputmode="decimal">
+          </div>
+          <div class="field">
+            <label for="costFx">적용 환율 <span class="sub">원/1단위</span></label>
+            <input id="costFx" type="number" min="0" step="0.0001" value="197.5716" inputmode="decimal">
+          </div>
+        </div>
+        <div class="grid3" style="margin-top:12px">
+          <div class="field">
+            <label for="weight">중량 <span class="sub">g</span></label>
+            <input id="weight" type="number" min="0" step="1" value="380" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label for="shipPerG">국제배송 단가 <span class="sub">원/g</span></label>
+            <input id="shipPerG" type="number" min="0" step="0.1" value="12" inputmode="decimal">
+          </div>
+          <div class="field">
+            <label for="packaging">포장·부자재 <span class="sub">원</span></label>
+            <input id="packaging" type="number" min="0" step="100" value="500" inputmode="numeric">
+          </div>
+        </div>
+        <div class="grid3" style="margin-top:12px">
+          <div class="field">
+            <label for="dutyRate">관세율 <span class="sub">%</span></label>
+            <input id="dutyRate" type="number" min="0" step="0.1" value="8" inputmode="decimal">
+          </div>
+          <div class="field">
+            <label for="clearance">통관·기타 <span class="sub">원</span></label>
+            <input id="clearance" type="number" min="0" step="100" value="0" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label>목록통관 면세 <span class="sub">150달러 이하</span></label>
+            <div class="seg" role="group" aria-label="목록통관 면세 적용">
+              <button type="button" id="deminOn" aria-pressed="true">적용</button>
+              <button type="button" id="deminOff" aria-pressed="false">과세</button>
+            </div>
+          </div>
+        </div>
+
+        <h2 style="margin-top:22px">2. 판매 조건</h2>
+        <p class="hint">판매가는 고객이 보는 가격입니다. 국내 채널은 보통 부가세 포함 표시입니다.</p>
+        <div class="grid2">
+          <div class="field">
+            <label for="saleCur">판매 통화</label>
+            <select id="saleCur"></select>
+          </div>
+          <div class="field">
+            <label for="price">판매가 <span class="sub">(현지 통화)</span></label>
+            <input id="price" type="number" min="0" step="0.01" value="24900" inputmode="decimal">
+          </div>
+          <div class="field">
+            <label for="saleFx">적용 환율 <span class="sub">원/1단위</span></label>
+            <input id="saleFx" type="number" min="0" step="0.0001" value="1" inputmode="decimal">
+          </div>
+          <div class="field">
+            <label>부가세 포함 여부</label>
+            <div class="seg" role="group" aria-label="판매가 부가세 포함">
+              <button type="button" id="vatIn" aria-pressed="true">포함</button>
+              <button type="button" id="vatEx" aria-pressed="false">별도</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="shipOut">판매자 부담 배송비 <span class="sub">원</span></label>
+            <input id="shipOut" type="number" min="0" step="100" value="2500" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label for="qty">월 판매량 <span class="sub">선택</span></label>
+            <input id="qty" type="number" min="0" step="1" value="300" inputmode="numeric">
+          </div>
+        </div>
+
+        <h2 style="margin-top:22px">3. 채널 수수료</h2>
+        <p class="hint">프리셋을 고르면 확인된 요율이 채워집니다. 실제 계약 요율이 다르면 그 칸만 고치세요.</p>
+        <div class="grid2">
+          <div class="field">
+            <label for="channel">채널</label>
+            <select id="channel"></select>
+          </div>
+          <div class="field">
+            <label for="feeBasisNote">요율 표기</label>
+            <input id="feeBasisNote" type="text" readonly value="—" aria-describedby="feeBasisHelp">
+            <span class="sub" id="feeBasisHelp">채널을 고르면 요율 기준이 표시됩니다</span>
+          </div>
+          <div class="field">
+            <label for="salePct">판매·중개 수수료 <span class="sub">%</span></label>
+            <input id="salePct" type="number" min="0" step="0.01" value="10.8" inputmode="decimal">
+          </div>
+          <div class="field">
+            <label for="payPct">결제·PG 수수료 <span class="sub">%</span></label>
+            <input id="payPct" type="number" min="0" step="0.01" value="0" inputmode="decimal">
+          </div>
+          <div class="field">
+            <label>요율에 세금 포함</label>
+            <div class="seg" role="group" aria-label="요율에 부가세 포함 여부">
+              <button type="button" id="incTaxY" aria-pressed="false">포함</button>
+              <button type="button" id="incTaxN" aria-pressed="true">별도</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>부가세 매입세액 공제 <span class="sub">과세사업자 여부</span></label>
+            <div class="seg" role="group" aria-label="부가세 매입세액공제">
+              <button type="button" id="deductY" aria-pressed="true">공제 가능</button>
+              <button type="button" id="deductN" aria-pressed="false">공제 불가</button>
+            </div>
+            <span class="sub">수입 부가세와 국내 채널 수수료 부가세에 함께 적용됩니다</span>
+          </div>
+        </div>
+
+        <h2 style="margin-top:22px">4. 반품·광고·목표</h2>
+        <div class="grid2">
+          <div class="field">
+            <label for="returnRate">반품률 <span class="sub">%</span></label>
+            <input id="returnRate" type="number" min="0" max="100" step="0.1" value="5" inputmode="decimal">
+          </div>
+          <div class="field">
+            <label for="returnCost">반품 1건당 비용 <span class="sub">원</span></label>
+            <input id="returnCost" type="number" min="0" step="100" value="5000" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label for="adCost">판매 1건당 광고비 <span class="sub">원</span></label>
+            <input id="adCost" type="number" min="0" step="100" value="1500" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label for="targetMargin">목표 마진율 <span class="sub">%</span></label>
+            <input id="targetMargin" type="number" min="0" max="90" step="1" value="20" inputmode="decimal">
+          </div>
+          <div class="field">
+            <label for="roundUnit">권장가 올림 단위 <span class="sub">현지 통화</span></label>
+            <select id="roundUnit">
+              <option value="10">10</option>
+              <option value="50">50</option>
+              <option value="100" selected>100</option>
+              <option value="500">500</option>
+              <option value="1000">1,000</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="vatRate">부가세율 <span class="sub">%</span></label>
+            <input id="vatRate" type="number" min="0" max="30" step="0.1" value="10" inputmode="decimal">
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" type="button" id="printBtn">결과 인쇄 / PDF 저장</button>
+          <button class="btn" type="button" id="copyBtn">결과 복사</button>
+          <button class="btn" type="button" id="resetBtn">예시값으로 되돌리기</button>
+        </div>
+        <p class="err" id="err" role="alert"></p>
+      </form>
+
+      <!-- ───────────── 결과 -->
+      <div class="res-col" aria-live="polite">
+        <section class="card">
+          <div class="big">
+            <div class="k">건당 순이익 (수수료·원가·배송·반품·광고 차감 후)</div>
+            <div class="v" id="netProfit">—</div>
+            <div class="m" id="netMarginLine">—</div>
+          </div>
+          <div id="verdict" style="margin:0 0 12px;font-size:13px;color:var(--ink2)">—</div>
+          <table class="kv">
+            <tbody>
+              <tr><th>고객 결제액</th><td id="rPaid">—</td></tr>
+              <tr><th>− 부가세</th><td id="rVat">—</td></tr>
+              <tr class="hl"><th>= 공급가(매출)</th><td id="rSupply">—</td></tr>
+              <tr><th>− 수수료(실질 비용)</th><td id="rFee">—</td></tr>
+              <tr><th>− 착지원가</th><td id="rLanded">—</td></tr>
+              <tr><th>− 배송비</th><td id="rShip">—</td></tr>
+              <tr><th>− 반품 기대비용</th><td id="rReturn">—</td></tr>
+              <tr><th>− 광고비</th><td id="rAd">—</td></tr>
+              <tr class="hl"><th>= 건당 순이익</th><td id="rNet">—</td></tr>
+            </tbody>
+          </table>
+          <table class="kv" style="margin-top:12px">
+            <tbody>
+              <tr><th>매입가(원)</th><td id="rCostKrw">—</td></tr>
+              <tr><th>국제배송비</th><td id="rFreight">—</td></tr>
+              <tr><th>관세 <span class="sub" id="dutyTag"></span></th><td id="rDuty">—</td></tr>
+              <tr><th>수입 부가세</th><td id="rImportVat">—</td></tr>
+              <tr><th>착지원가</th><td id="rLanded2">—</td></tr>
+              <tr><th>수수료율 (차감 / 실질)</th><td id="rFeePct">—</td></tr>
+              <tr class="hl"><th>손익분기 ROAS</th><td id="rRoas">—</td></tr>
+              <tr><th>광고비 상한 (건당)</th><td id="rAdCeil">—</td></tr>
+              <tr class="hl"><th>목표 마진 권장 판매가</th><td id="rTarget">—</td></tr>
+              <tr><th>월 예상 순이익</th><td id="rMonthly">—</td></tr>
+            </tbody>
+          </table>
+          <details class="math">
+            <summary>계산식 보기 (검산용)</summary>
+            <p>공급가 = 결제액 ÷ (1 + 부가세율) [부가세 포함일 때]</p>
+            <p>착지원가 = 매입가환산 + 국제배송비 + 관세 + (공제 불가 시 수입 부가세) + 통관·기타 + 포장</p>
+            <p>관세 = 과세가격 × 관세율 · 수입 부가세 = (과세가격 + 관세) × 부가세율</p>
+            <p>순이익 = 공급가 − 수수료 실질비용 − 착지원가 − 배송비 − 반품 기대 − 광고비</p>
+            <p>손익분기 ROAS = 결제액 ÷ (공급가 − 수수료 − 착지원가 − 배송 − 반품 기대)</p>
+            <p>권장 판매가 = (착지원가 + 배송 + 반품 + 광고) ÷ (1 − 수수료율 − 목표마진율) × (1 + 부가세), 올림</p>
+            <p style="color:var(--ink3)">부가세 과세사업자가 수수료 부가세를 매입세액공제 받는 것을 전제로 계산합니다. 간이·면세사업자는 ‘공제 불가’로 바꾸세요.</p>
+          </details>
+        </section>
+        <div class="card">
+          <h2>이 계산기가 하지 않는 것</h2>
+          <p class="hint" style="margin:6px 0 0">인건비·임대료·플랫폼 월 정액료(예: 쿠팡 월 55,000원, 아마존 월 $39.99)·쿠폰 부담·환율 변동 손익은 포함하지 않습니다.
+            세금 신고와 회계 처리는 세무 전문가에게 확인하세요. 이 페이지는 참고용 계산기이며 투자·세무 조언이 아닙니다.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ───────────── 채널 비교 -->
+    <section class="block" id="compare">
+      <h2>같은 상품, 채널만 바꾸면 얼마가 남을까</h2>
+      <p class="lead">위에서 입력한 원가·배송·반품·광고를 그대로 두고, <strong>같은 판매가(원화 환산)</strong>를 각 채널에서 받는다고 가정해 비교합니다.
+        채널별 수수료율과 부가세 처리 차이만 반영한 값이므로, 실제로는 시장별 판매가를 따로 정해야 합니다.</p>
+      <div class="card">
+        <div class="tbl-wrap">
+          <table class="data" id="compareTable">
+            <thead>
+              <tr>
+                <th>채널</th><th>시장</th><th>판매 수수료</th><th>결제 수수료</th>
+                <th>차감 %</th><th>실질 비용 %</th><th>건당 순이익</th><th>마진율</th><th>판정</th>
+              </tr>
+            </thead>
+            <tbody id="compareBody"><tr><td colspan="9">계산 중…</td></tr></tbody>
+          </table>
+        </div>
+        <p class="note" style="margin-top:12px">‘미확인’ 채널은 공개 자료로 요율을 확정하지 못해 비교에서 뺐습니다. 해당 채널을 쓴다면 위 3번 영역에 요율을 직접 넣으세요.</p>
+      </div>
+    </section>
+
+    <!-- ───────────── 정산 대사 -->
+    <section class="block" id="settle">
+      <h2>정산금이 계산과 다를 때 — 정산 차액 점검</h2>
+      <p class="lead">플랫폼 정산서의 <strong>결제액·반품·실제 입금액</strong>만 넣으면 기대 정산금과 차액을 계산합니다.
+        차액이 (−)면 플랫폼이 더 뗀 것, (+)면 덜 뗀 것입니다. 같은 계산을 엑셀에서 주문 수백 건으로 하려면 아래 유료 시트를 쓰세요.</p>
+      <div class="card">
+        <div class="grid2" style="margin-bottom:12px">
+          <div class="field">
+            <label for="settleChannel">채널</label>
+            <select id="settleChannel"></select>
+          </div>
+          <div class="field">
+            <label for="settleTol">허용 오차 <span class="sub">%</span></label>
+            <input id="settleTol" type="number" min="0" max="5" step="0.1" value="0.5" inputmode="decimal">
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table class="data" id="settleTable">
+            <thead>
+              <tr><th>#</th><th>결제액(원)</th><th>반품·환불(원)</th><th>실제 정산금(원)</th><th>기대 정산금</th><th>차액</th><th>차액률</th><th>상태</th><th></th></tr>
+            </thead>
+            <tbody id="settleBody"></tbody>
+          </table>
+        </div>
+        <div class="btn-row">
+          <button class="btn" type="button" id="addSettle">행 추가</button>
+          <button class="btn" type="button" id="clearSettle">비우기</button>
+        </div>
+        <p class="err" id="settleSummary" style="color:var(--ink2)"></p>
+      </div>
+    </section>
+
+    <!-- ───────────── 수수료 출처 -->
+    <section class="block" id="fees">
+      <h2>채널 수수료와 출처 (확인일 2026-12-15)</h2>
+      <p class="lead">요율은 카테고리·계약·요금제에 따라 다릅니다. 아래 값은 각 플랫폼의 공개 자료를 확인한 <strong>출발점</strong>이며,
+        ‘미확인’으로 표시한 채널은 값을 비워 두었습니다(추정값을 채우지 않습니다). 정확한 요율은 내 판매자센터의 ‘나의 수수료’에서 확인하세요.</p>
+      <div class="card">
+        <div class="tbl-wrap">
+          <table class="data" id="feeTable">
+            <thead>
+              <tr>
+                <th>채널</th><th>시장</th><th>통화</th><th>판매 수수료</th><th>결제 수수료</th>
+                <th>요율 표기</th><th>차감 %</th><th>실질 비용 %</th><th>확인일</th><th>검증</th><th>출처</th>
+              </tr>
+            </thead>
+            <tbody id="feeBody"><tr><td><strong>쿠팡</strong></td><td>KR</td><td>KRW</td><td class="num">10.80%</td><td class="num">0.00%</td><td class="num">세금 별도</td><td class="num">11.88%</td><td class="num">10.80%</td><td class="num">2026-12-15</td><td><span class="st uncertain">확인 필요</span></td><td><a href="https://cloud.mkt.coupang.com/Fee-Table" target="_blank" rel="noopener nofollow">쿠팡 마켓플레이스 카테고리별 판매 수수료표</a></td></tr>
+              <tr><td><strong>네이버 스마트스토어</strong></td><td>KR</td><td>KRW</td><td class="num">3.00%</td><td class="num">3.63%</td><td class="num">세금 포함</td><td class="num">6.63%</td><td class="num">6.03%</td><td class="num">2026-12-15</td><td><span class="st official">공식 확인</span></td><td><a href="https://help.sell.smartstore.naver.com/faq/content.help?faqId=15759" target="_blank" rel="noopener nofollow">스마트스토어 고객센터 — 판매수수료·Npay 수수료</a></td></tr>
+              <tr><td><strong>11번가</strong></td><td>KR</td><td>KRW</td><td class="num">—</td><td class="num">—</td><td class="num">세금 포함</td><td class="num">—</td><td class="num">—</td><td class="num">2026-12-15</td><td><span class="st unknown">미확인</span></td><td><a href="https://sell.11st.co.kr" target="_blank" rel="noopener nofollow">11번가 판매자센터(로그인 필요) — 요율 확인 불가</a></td></tr>
+              <tr><td><strong>G마켓·옥션</strong></td><td>KR</td><td>KRW</td><td class="num">—</td><td class="num">—</td><td class="num">세금 포함</td><td class="num">—</td><td class="num">—</td><td class="num">2026-12-15</td><td><span class="st unknown">미확인</span></td><td><a href="https://signup.esmplus.com" target="_blank" rel="noopener nofollow">ESM 판매자센터(로그인 필요) — 요율 확인 불가</a></td></tr>
+              <tr><td><strong>쇼피 싱가포르</strong></td><td>SG</td><td>SGD</td><td class="num">16.00%</td><td class="num">3.00%</td><td class="num">세금 포함</td><td class="num">19.00%</td><td class="num">19.00%</td><td class="num">2026-12-15</td><td><span class="st official">공식 확인</span></td><td><a href="https://shopee.cn/edu/article/25770" target="_blank" rel="noopener nofollow">Shopee 셀러교육 — 사이트별 수수료표(2026-09-22 갱신)</a></td></tr>
+              <tr><td><strong>쇼피 말레이시아</strong></td><td>MY</td><td>MYR</td><td class="num">18.36%</td><td class="num">3.78%</td><td class="num">세금 포함</td><td class="num">22.14%</td><td class="num">22.14%</td><td class="num">2026-12-15</td><td><span class="st official">공식 확인</span></td><td><a href="https://shopee.cn/edu/article/25770" target="_blank" rel="noopener nofollow">Shopee 셀러교육 — 사이트별 수수료표</a></td></tr>
+              <tr><td><strong>쇼피 태국</strong></td><td>TH</td><td>THB</td><td class="num">22.47%</td><td class="num">3.21%</td><td class="num">세금 포함</td><td class="num">25.68%</td><td class="num">25.68%</td><td class="num">2026-12-15</td><td><span class="st official">공식 확인</span></td><td><a href="https://shopee.cn/edu/article/25770" target="_blank" rel="noopener nofollow">Shopee 셀러교육 — 사이트별 수수료표</a></td></tr>
+              <tr><td><strong>쇼피 대만</strong></td><td>TW</td><td>TWD</td><td class="num">14.00%</td><td class="num">2.50%</td><td class="num">세금 포함</td><td class="num">16.50%</td><td class="num">16.50%</td><td class="num">2026-12-15</td><td><span class="st official">공식 확인</span></td><td><a href="https://shopee.cn/edu/article/25770" target="_blank" rel="noopener nofollow">Shopee 셀러교육 — 사이트별 수수료표(대만)</a></td></tr>
+              <tr><td><strong>아마존 미국</strong></td><td>US</td><td>USD</td><td class="num">15.00%</td><td class="num">0.00%</td><td class="num">세금 별도</td><td class="num">15.00%</td><td class="num">15.00%</td><td class="num">2026-12-15</td><td><span class="st official">공식 확인</span></td><td><a href="https://sell.amazon.com/pricing" target="_blank" rel="noopener nofollow">Amazon — Standard selling fees(Referral fee 표)</a></td></tr>
+              <tr><td><strong>틱톡숍 미국</strong></td><td>US</td><td>USD</td><td class="num">—</td><td class="num">—</td><td class="num">세금 별도</td><td class="num">—</td><td class="num">—</td><td class="num">2026-12-15</td><td><span class="st unknown">미확인</span></td><td><a href="https://seller-us.tiktok.com/university/essay?knowledge_id=5988482086864682&amp;lang=en" target="_blank" rel="noopener nofollow">TikTok Shop US — Referral Fees by Category(카테고리별 표, 로그인)</a></td></tr></tbody>
+          </table>
+        </div>
+        <div class="notice" style="margin-top:14px">
+          <strong>정산 차감 %와 실질 비용 %가 다른 이유:</strong> 국내 채널(쿠팡·네이버)은 수수료에 부가세 10%가 붙어 청구되고,
+          과세사업자는 이를 매입세액으로 돌려받습니다. 그래서 정산서에서 빠지는 금액(예: 11.88%)과 실제 비용(10.8%)이 다릅니다.
+          해외 채널의 현지 세금(GST·SST)은 국내 부가세 신고에서 공제되지 않아 둘이 같습니다.
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────── 예시 -->
+    <section class="block" id="examples">
+      <h2>계산 예시 — 같은 원가, 세 가지 결과</h2>
+      <p class="lead">아래 숫자는 이 계산기로 그대로 재현됩니다. ‘적자’가 나는 조합이 왜 적자인지, 무엇을 바꾸면 흑자가 되는지 보세요.</p>
+      <div class="card">
+        <div class="tbl-wrap">
+          <table class="data" id="exampleTable">
+            <thead>
+              <tr><th>구분</th><th>상품·채널</th><th>판매가</th><th>착지원가</th><th>수수료</th><th>순이익</th><th>마진율</th><th>판정</th><th>손익분기 ROAS</th></tr>
+            </thead>
+            <tbody id="exampleBody"><tr><td>예시 1 — 적자</td><td>접이식 노트북 거치대 · 쿠팡</td><td class="num">17,900원</td><td class="num">10,972원</td><td class="num">1,933원</td><td class="num"><strong>-882원</strong></td><td class="num">-5.4%</td><td><span class="st unknown">적자</span></td><td class="num">28.99</td></tr>
+              <tr><td>예시 2 — 같은 상품, 채널 변경</td><td>접이식 노트북 거치대 · 네이버 스마트스토어</td><td class="num">18,900원</td><td class="num">10,972원</td><td class="num">1,139원</td><td class="num"><strong>821원</strong></td><td class="num">4.8%</td><td><span class="st uncertain">위험</span></td><td class="num">8.14</td></tr>
+              <tr><td>예시 3 — 경량·저가 상품</td><td>무선 이어폰 케이스 · 네이버 스마트스토어</td><td class="num">12,900원</td><td class="num">3,291원</td><td class="num">778원</td><td class="num"><strong>4,459원</strong></td><td class="num">38.0%</td><td><span class="st official">양호</span></td><td class="num">2.28</td></tr></tbody>
+          </table>
+        </div>
+        <p class="note" style="margin-top:12px">예시 1은 판매가를 17,900원으로 낮춘 경우, 예시 2는 같은 상품을 네이버 스마트스토어에서 18,900원에 파는 경우, 예시 3은 경량·저가 상품을 12,900원에 파는 경우입니다.
+          같은 상품이라도 채널 수수료 구조에 따라 판정이 뒤집힙니다.</p>
+      </div>
+    </section>
+
+    <!-- ───────────── FAQ -->
+    <section class="block" id="faq">
+      <h2>자주 묻는 질문</h2>
+      <details class="faq" open>
+        <summary>쿠팡 판매수수료는 몇 %인가요?</summary>
+        <p>쿠팡 마켓플레이스 안내 기준으로 카테고리에 따라 4~10.9%입니다(예: 가전·디지털 5% 안팎, 패션 10.5%, 도서·완구·주방 10.8%).
+          수수료는 정가가 아니라 <strong>고객이 실제 결제한 최종 금액</strong>에 붙습니다. 공식 안내는 결제수수료를 이중 부과하지 않는다고 밝히고 있고,
+          배송비를 제외한 월 매출이 100만원 이상이면 월 55,000원(VAT 포함)의 서비스 이용료가 별도로 부과됩니다.
+          2026년 개편으로 정산서에 결제수수료가 별도 표기된다는 2차 자료도 있어, 실제 정산서로 한 번 대조해 보시길 권합니다. 출처: 쿠팡 마켓플레이스 수수료 안내(2026-12-15 확인).</p>
+      </details>
+      <details class="faq">
+        <summary>손익분기 ROAS는 어떻게 쓰나요?</summary>
+        <p>손익분기 ROAS = 결제액 ÷ (공급가 − 수수료 − 착지원가 − 배송비 − 반품 기대). 값이 7.0이면 매출 100원당 광고비 약 14원까지는 이익이 남는다는 뜻입니다(1÷7≈14%).
+          광고 관리 화면의 ROAS가 이 값보다 낮으면 광고로 손해를 보고 있다는 신호입니다. ‘광고비 상한’은 건당 광고비의 최대값이라 예산을 정할 때 바로 쓸 수 있습니다.</p>
+      </details>
+      <details class="faq">
+        <summary>수수료에 부가세가 붙나요? 마진이 자꾸 계산과 달라요.</summary>
+        <p>국내 채널은 수수료에 부가세 10%가 붙어 청구됩니다. 과세사업자는 이 부가세를 매입세액으로 공제받으므로 ‘정산서에서 빠지는 금액’과 ‘실제 비용’이 다릅니다.
+          이 계산기는 두 값을 나눠 보여줍니다. 정산서와 맞출 때는 차감 %, 마진을 볼 때는 실질 비용 %를 쓰세요. 간이과세자·면세사업자는 ‘공제 불가’로 바꿔야 실제와 맞습니다.</p>
+      </details>
+      <details class="faq">
+        <summary>관부가세는 언제 붙나요?</summary>
+        <p>개인이 자가사용할 목적으로 들여오는 150달러 이하(미국발 200달러 이하) 물품은 목록통관으로 관세·부가세가 면제됩니다.
+          반대로 <strong>국내에서 판매할 목적</strong>으로 수입하는 물품은 금액과 무관하게 수입신고와 과세 대상입니다.
+          과세 시 관세 = 과세가격 × 관세율, 부가세 = (과세가격 + 관세) × 10%이며, 과세가격에는 국제운임이 포함됩니다. 관세율은 HS코드별로 다릅니다(공산품 대부분 8%, 의류·신발 13% 등).</p>
+      </details>
+      <details class="faq">
+        <summary>환율은 어떤 값을 넣어야 하나요?</summary>
+        <p>실제 정산에 적용되는 환율을 넣으세요. 플랫폼 정산 환율, 카드사 적용 환율, 관세청 과세환율(수입신고일이 속한 주의 전주 기준환율·재정환율 평균)은 서로 다릅니다.
+          이 페이지의 기본 환율은 2026-12-15 스냅샷이며, 매일 바뀌므로 계산 전에 갱신하는 것이 정확합니다.</p>
+      </details>
+      <details class="faq">
+        <summary>계산 결과와 실제 정산이 달라요. 어디를 봐야 하나요?</summary>
+        <p>가장 흔한 원인 다섯 가지입니다. ① 수수료율 변경(공지 확인) ② 쿠폰·할인 부담분 ③ 월 정액·서비스 이용료 ④ 반품·환불 처리 시점 차이 ⑤ 정산 환율 차이.
+          위의 ‘정산 차액 점검’에 주문 단위로 넣으면 어느 주문에서 얼마가 어긋났는지 바로 보입니다.</p>
+      </details>
+      <details class="faq">
+        <summary>무료인가요? 입력한 값이 어디로 가나요?</summary>
+        <p>무료이고 회원가입도 없습니다. 모든 계산은 브라우저 안에서만 실행되며 입력값을 서버로 보내거나 저장하지 않습니다.
+          더 많은 상품을 한 번에 관리하거나 정산 대사를 주문 수백 건으로 하려면 엑셀 시트(유료)를 쓰시면 됩니다.</p>
+      </details>
+    </section>
+
+    <!-- ───────────── CTA -->
+    <section class="block" id="upgrade">
+      <h2>상품이 여러 개라면 — 엑셀 시트</h2>
+      <p class="lead">이 계산기는 상품 1개씩 보는 도구입니다. 상품·채널이 여러 개라면 같은 계산을 표로 관리하고, 정산 대사·월 손익·대시보드까지 한 파일에서 처리하는 시트를 쓰세요.
+        이 페이지와 <strong>같은 계산식</strong>으로 만들었고, 수식 검증 리포트를 함께 제공합니다.</p>
+      <div class="cta-grid">
+        <div class="cta">
+          <h3>해외판매 다통화 실마진·정산 시트 (한국어)</h3>
+          <p>쇼피·아마존·틱톡숍·알리익스프레스에 파는 한국 셀러용. 10시트 · 수식 포함 · 매크로 없음</p>
+          <ul>
+            <li>상품별 착지원가(관부가세 포함) 자동 계산</li>
+            <li>채널 요율표 — 출처·확인일·검증 상태 표기</li>
+            <li>정산 대사: 주문별 차액·누락 자동 표시</li>
+            <li>손익분기 ROAS·광고비 상한·권장 판매가</li>
+            <li>대시보드(채널·상품 요약 + 차트)</li>
+          </ul>
+          <div class="price">19,000원 <span class="sub" style="font-weight:400;color:var(--ink3)">(출시 기념, 정가 29,000원)</span></div>
+          <div class="btn-row">
+            <a class="btn primary" id="ctaKmong" href="#" aria-disabled="true">크몽에서 보기</a>
+          </div>
+          <p class="soon" id="ctaKmongNote">판매 페이지 준비 중입니다. 링크가 열리면 이 버튼이 연결됩니다.</p>
+        </div>
+        <div class="cta">
+          <h3>Korea Market Seller Kit (English)</h3>
+          <p>For overseas sellers, brands and agencies entering Coupang and Naver. 10 sheets · formulas · no macros</p>
+          <ul>
+            <li>Landed cost into Korea (duty, VAT, de minimis logic)</li>
+            <li>Channel fee sheet with sources and check dates</li>
+            <li>Payout reconciliation with variance alerts</li>
+            <li>Break-even ROAS and KRW pricing for target margin</li>
+            <li>Cross-border seller guide (markdown + PDF)</li>
+          </ul>
+          <div class="price">$29 <span class="sub" style="font-weight:400;color:var(--ink3)">(launch price)</span></div>
+          <div class="btn-row">
+            <a class="btn primary" id="ctaGumroad" href="#" aria-disabled="true">View on Gumroad</a>
+          </div>
+          <p class="soon" id="ctaGumroadNote">Listing is being prepared. The button will link to it once live.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────── 개인정보 -->
+    <section class="block" id="privacy">
+      <h2>개인정보 처리와 이용 조건</h2>
+      <div class="card">
+        <h3 style="margin-top:0">수집하는 정보</h3>
+        <p class="hint" style="margin:0">없습니다. 이 페이지는 회원가입·로그인·파일 업로드 기능이 없고, 입력한 값은 브라우저 메모리에서만 계산에 쓰인 뒤 저장되지 않습니다.
+          서버로 전송되는 값도 없습니다. (브라우저 뒤로가기·새로고침 시 입력값은 사라집니다.)</p>
+        <h3>쿠키·추적</h3>
+        <p class="hint" style="margin:0">현재 이 페이지는 쿠키와 외부 스크립트(광고·분석 포함)를 사용하지 않습니다. 향후 광고나 분석 도구를 도입하면
+          그 사실과 거부 방법을 이 항목에 먼저 고지합니다.</p>
+        <h3>계산 결과의 한계</h3>
+        <p class="hint" style="margin:0">이 계산기는 공개된 요율과 사용자가 입력한 값을 바탕으로 한 참고 도구입니다. 실제 정산·세무·통관 결과와 다를 수 있으며,
+          세무·회계·법률 자문이 아닙니다. 최종 판단은 계약서와 판매자센터의 실제 정산 내역, 세무 전문가 확인을 기준으로 하세요.</p>
+        <h3>저작권</h3>
+        <p class="hint" style="margin:0">페이지의 계산식과 문안은 자유롭게 참고하실 수 있으나, 화면·문안을 그대로 복제해 다른 서비스로 재배포하는 것은 허용하지 않습니다.</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <p><strong>마진정석</strong> — 셀러 실마진 계산기 · 요율 확인일 2026-12-15. 쿠팡·네이버·쇼피·아마존 등 상표는 각 소유자의 것이며, 이 페이지는 해당 회사와 제휴 관계가 없습니다.</p>
+    <p>요율·환율·세율은 바뀝니다. 중요한 결정 전에는 판매자센터의 최신 공지와 실제 정산 내역을 확인하세요. 이 도구는 세무·회계 자문이 아닙니다.</p>
+    <p>© 2026 마진정석</p>
+  </div>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script id="engine">
+/* ============================================================
+   계산 엔진 — 화면과 분리되어 있어 그대로 테스트할 수 있습니다.
+   FEE_DATA와 FX는 scripts/build_web.py 가 fee_data.py에서 생성합니다.
+   ============================================================ */
+var SELLERCALC = (function () {
+  "use strict";
+
+  var CHECKED = "2026-12-15";
+  var FX = {"KRW": 1.0, "USD": 1324.7707, "CNY": 197.5716, "JPY": 8.1898, "THB": 38.894, "MYR": 317.4212, "SGD": 1019.9247, "TWD": 40.0481, "VND": 0.0509, "PHP": 20.6507, "EUR": 1424.6324, "GBP": 1703.652};
+  var CUR = {"KRW": "대한민국 원", "USD": "미국 달러", "CNY": "중국 위안", "JPY": "일본 엔", "THB": "태국 바트", "MYR": "말레이시아 링깃", "SGD": "싱가포르 달러", "TWD": "대만 달러", "VND": "베트남 동", "PHP": "필리핀 페소", "EUR": "유로", "GBP": "영국 파운드"};
+  var FEE_DATA = [{"id": "coupang", "name": "쿠팡", "market": "KR", "currency": "KRW", "sale": 10.8, "pay": 0.0, "inclTax": false, "taxRate": 0.1, "recoverable": true, "charged": 11.88, "net": 10.8, "fixed": 0, "status": "official-unverified", "checked": "2026-12-15", "source": "https://cloud.mkt.coupang.com/Fee-Table", "sourceLabel": "쿠팡 마켓플레이스 카테고리별 판매 수수료표", "note": "판매수수료는 카테고리별 4~10.9%(예시 10.8%). 공식 안내는 '결제수수료 이중 부과 없음'이나, 2026년 개편으로 정산서에 결제수수료 2.9%가 별도 표기된다는 2차 자료가 있어 실제 정산서로 확인 필요. 배송비 제외 월매출 100만원 이상이면 월 55,000원(VAT 포함) 서비스이용료 별도."}, {"id": "smartstore", "name": "네이버 스마트스토어", "market": "KR", "currency": "KRW", "sale": 3.0, "pay": 3.63, "inclTax": true, "taxRate": 0.1, "recoverable": true, "charged": 6.63, "net": 6.027273, "fixed": 0, "status": "official", "checked": "2026-12-15", "source": "https://help.sell.smartstore.naver.com/faq/content.help?faqId=15759", "sourceLabel": "스마트스토어 고객센터 — 판매수수료·Npay 수수료", "note": "판매수수료 2.73%(VAT 별도) = 정산 시 3%(VAT 포함). Npay 수수료는 매출 등급별: 영세 1.947 / 중소1 2.563 / 중소2 2.728 / 중소3 3.003 / 일반 3.630 (VAT 포함, 2025-10-01 결제건부터). 예시는 일반 등급. 마케팅링크 유입은 판매수수료 0.909%(정산 1%)."}, {"id": "elevenst", "name": "11번가", "market": "KR", "currency": "KRW", "sale": null, "pay": null, "inclTax": true, "taxRate": 0.1, "recoverable": true, "charged": null, "net": null, "fixed": 0, "status": "unknown", "checked": "2026-12-15", "source": "https://sell.11st.co.kr", "sourceLabel": "11번가 판매자센터(로그인 필요) — 요율 확인 불가", "note": "공개 문서로 요율을 확인하지 못했습니다. 판매자센터의 '나의 수수료'에서 확인해 03_채널요율에 직접 입력하세요. 확인되지 않은 값을 추정으로 채우지 않습니다."}, {"id": "gmarket", "name": "G마켓·옥션", "market": "KR", "currency": "KRW", "sale": null, "pay": null, "inclTax": true, "taxRate": 0.1, "recoverable": true, "charged": null, "net": null, "fixed": 0, "status": "unknown", "checked": "2026-12-15", "source": "https://signup.esmplus.com", "sourceLabel": "ESM 판매자센터(로그인 필요) — 요율 확인 불가", "note": "공개 문서로 요율을 확인하지 못했습니다. 카테고리·판매자 등급별로 다르므로 판매자센터에서 확인해 직접 입력하세요."}, {"id": "shopee_sg", "name": "쇼피 싱가포르", "market": "SG", "currency": "SGD", "sale": 16.0, "pay": 3.0, "inclTax": true, "taxRate": 0.09, "recoverable": false, "charged": 19.0, "net": 19.0, "fixed": 0, "status": "official", "checked": "2026-12-15", "source": "https://shopee.cn/edu/article/25770", "sourceLabel": "Shopee 셀러교육 — 사이트별 수수료표(2026-09-22 갱신)", "note": "크로스보더 직배송(SLS) 기준: 수수료 16% + 거래수수료 3%(GST 포함 표기). 신규 첫 3개월·월 500건까지 수수료 면제 정책 있음. FSS/CCB(무료배송·코인캐시백) 참여 시 추가."}, {"id": "shopee_my", "name": "쇼피 말레이시아", "market": "MY", "currency": "MYR", "sale": 18.36, "pay": 3.78, "inclTax": true, "taxRate": 0.08, "recoverable": false, "charged": 22.14, "net": 22.14, "fixed": 0, "status": "official", "checked": "2026-12-15", "source": "https://shopee.cn/edu/article/25770", "sourceLabel": "Shopee 셀러교육 — 사이트별 수수료표", "note": "수수료 18.36% + 거래수수료 3.78%(SST 포함). 플랫폼 인프라비 0.54 MYR/건 별도."}, {"id": "shopee_th", "name": "쇼피 태국", "market": "TH", "currency": "THB", "sale": 22.47, "pay": 3.21, "inclTax": true, "taxRate": 0.07, "recoverable": false, "charged": 25.68, "net": 25.68, "fixed": 1.07, "status": "official", "checked": "2026-12-15", "source": "https://shopee.cn/edu/article/25770", "sourceLabel": "Shopee 셀러교육 — 사이트별 수수료표", "note": "비몰(Non-Mall) 셀러 기준 수수료 22.47% + 거래수수료 3.21%(VAT 포함). 인프라비 1.07 THB/건."}, {"id": "shopee_tw", "name": "쇼피 대만", "market": "TW", "currency": "TWD", "sale": 14.0, "pay": 2.5, "inclTax": true, "taxRate": 0.05, "recoverable": false, "charged": 16.5, "net": 16.5, "fixed": 0, "status": "official", "checked": "2026-12-15", "source": "https://shopee.cn/edu/article/25770", "sourceLabel": "Shopee 셀러교육 — 사이트별 수수료표(대만)", "note": "수수료 14% + 거래수수료 2.5%. CCB(코인캐시백) 참여 시 1.5~3% 추가."}, {"id": "amazon_us", "name": "아마존 미국", "market": "US", "currency": "USD", "sale": 15.0, "pay": 0.0, "inclTax": false, "taxRate": 0.0, "recoverable": false, "charged": 15.0, "net": 15.0, "fixed": 0, "status": "official", "checked": "2026-12-15", "source": "https://sell.amazon.com/pricing", "sourceLabel": "Amazon — Standard selling fees(Referral fee 표)", "note": "Referral fee는 카테고리별 8~45%(예시 Home & Kitchen 15%), 최소 $0.30. FBA 사용 시 fulfillment fee·보관료 별도. Professional 플랜 월 $39.99는 건당 비용이 아니므로 06_실마진의 '월 고정비'로 넣으세요."}, {"id": "tiktok_us", "name": "틱톡숍 미국", "market": "US", "currency": "USD", "sale": null, "pay": null, "inclTax": false, "taxRate": 0.0, "recoverable": false, "charged": null, "net": null, "fixed": 0, "status": "unknown", "checked": "2026-12-15", "source": "https://seller-us.tiktok.com/university/essay?knowledge_id=5988482086864682&lang=en", "sourceLabel": "TikTok Shop US — Referral Fees by Category(카테고리별 표, 로그인)", "note": "카테고리별로 0%~15%대까지 크게 갈리고 수시 개편됩니다. 공개 문서에서 단일 값으로 확정할 수 없어 비워 두었습니다. 판매자센터의 카테고리 요율을 직접 입력하세요. (계산식: 요율 × (순판매가 − 셀러할인 + 고객배송비))"}];
+  var FX_STEP = {"KRW": 1, "USD": 0.01, "EUR": 0.01, "GBP": 0.01, "SGD": 0.01, "MYR": 0.01, "CNY": 0.01, "JPY": 1, "THB": 1, "TWD": 1, "PHP": 1, "VND": 1000};
+  var DE_MINIMIS = {"usd": 150, "usdFromUS": 200, "source": "https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getLifeLawDetail.do?csmfldClsSeq=8&csmfldSeq=1504&itrfldNo=2&itritmNo=4&itrrlNo=1", "checked": "2026-12-15"};
+
+  var DE_MINIMIS_USD = 150;
+  var VAT_DEFAULT = 0.10;
+
+  function rate(code) {
+    var v = FX[code];
+    return (typeof v === "number" && v > 0) ? v : 1;
+  }
+
+  function feeById(id) {
+    for (var i = 0; i < FEE_DATA.length; i++) {
+      if (FEE_DATA[i].id === id) return FEE_DATA[i];
+    }
+    return null;
+  }
+
+  function pctPair(salePct, payPct, inclTax, taxRate) {
+    var total = (Number(salePct) || 0) + (Number(payPct) || 0);
+    var charged = total * (inclTax ? 1 : 1 + (Number(taxRate) || 0));
+    return { total: total, charged: charged };
+  }
+
+  function netPctOf(charged, taxRate, recoverable) {
+    if (!recoverable || !taxRate) return charged;
+    return charged / (1 + Number(taxRate));
+  }
+
+  /**
+   * i: {
+   *   price, saleCur, saleFx, vatIncluded(bool), vatRate(%),
+   *   cost, costCur, costFx, weight, shipPerG, packaging, clearance,
+   *   dutyRate(%), deMinimis(bool), deMinimisUsd,
+   *   salePct, payPct, inclTax(bool), taxRate(%), recoverable(bool),
+   *   shipOut, returnRate(%), returnCost, adCost, targetMargin(%), roundUnit
+   * }
+   */
+  function compute(i) {
+    var saleFx = Number(i.saleFx) > 0 ? Number(i.saleFx) : rate(i.saleCur);
+    var costFx = Number(i.costFx) > 0 ? Number(i.costFx) : rate(i.costCur);
+    var vat = Math.max(0, Number(i.vatRate)) / 100;
+
+    var paid = Math.max(0, Number(i.price) || 0) * saleFx;
+    var supply = i.vatIncluded ? paid / (1 + vat) : paid;
+    var vatAmount = paid - supply;
+
+    var costKrw = Math.max(0, Number(i.cost) || 0) * costFx;
+    var freight = Math.max(0, Number(i.weight) || 0) * Math.max(0, Number(i.shipPerG) || 0);
+    var customs = costKrw + freight;
+    var demUsd = Number(i.deMinimisUsd) > 0 ? Number(i.deMinimisUsd) : DE_MINIMIS_USD;
+    var deMinKrw = demUsd * rate("USD");
+    var free = !!i.deMinimis && customs <= deMinKrw;
+    var duty = free ? 0 : customs * (Math.max(0, Number(i.dutyRate) || 0) / 100);
+    var importVat = duty > 0 ? (customs + duty) * vat : 0;
+    var packaging = Math.max(0, Number(i.packaging) || 0);
+    var clearance = Math.max(0, Number(i.clearance) || 0);
+    // i.recoverable      = 과세사업자 여부 (수입 부가세 공제 + 국내 수수료 부가세 공제)
+    // i.channelRecoverable = 그 채널의 수수료 부가세가 국내 매입세액공제 대상인지
+    var landed = costKrw + freight + duty + clearance + packaging + (i.recoverable ? 0 : importVat);
+
+    var pp = pctPair(i.salePct, i.payPct, !!i.inclTax, Number(i.taxRate) / 100);
+    var feeChargedPct = pp.charged;
+    var feeRecoverable = !!i.recoverable && (i.channelRecoverable === undefined ? true : !!i.channelRecoverable);
+    var feeNetPct = netPctOf(pp.charged, Number(i.taxRate) / 100, feeRecoverable);
+    var feeCharged = paid * feeChargedPct / 100;
+    var feeCost = paid * feeNetPct / 100;
+
+    var shipOut = Math.max(0, Number(i.shipOut) || 0);
+    var ret = (Math.max(0, Math.min(100, Number(i.returnRate) || 0)) / 100) * Math.max(0, Number(i.returnCost) || 0);
+    var ad = Math.max(0, Number(i.adCost) || 0);
+
+    var preAd = supply - feeCost - landed - shipOut - ret;
+    var profit = preAd - ad;
+    var margin = supply > 0 ? profit / supply : null;
+    var roas = preAd > 0 ? paid / preAd : null;
+
+    var target = Math.max(0, Math.min(90, Number(i.targetMargin) || 0)) / 100;
+    var denom = 1 - feeNetPct / 100 - target;
+    var needSupply = denom > 0.001 ? (landed + shipOut + ret + ad) / denom : null;
+    var recommendedLocal = null;
+    if (needSupply !== null && saleFx > 0) {
+      // 원화로 올림 단위까지 올린 뒤 현지 통화로 바꾸고, 현지 통화 단위로 한 번 더 올린다
+      var unit = Math.max(1, Number(i.roundUnit) || 100);
+      var baseKrw = needSupply * (i.vatIncluded ? 1 + vat : 1);
+      var baseRounded = Math.ceil(baseKrw / unit - 1e-9) * unit;
+      var step = (FX_STEP[i.saleCur] || 0.01);
+      recommendedLocal = i.saleCur === "KRW" ? baseRounded
+        : Math.ceil((baseRounded / saleFx) / step - 1e-9) * step;
+    }
+
+    var qty = Math.max(0, Number(i.qty) || 0);
+    var verdict = profit < 0 ? "neg" : (margin < 0.05 ? "hard" : (margin < 0.15 ? "warn" : "ok"));
+
+    return {
+      paid: paid, supply: supply, vat: vatAmount,
+      costKrw: costKrw, freight: freight, customs: customs, free: free,
+      duty: duty, importVat: importVat, landed: landed,
+      feeChargedPct: feeChargedPct, feeNetPct: feeNetPct,
+      feeCharged: feeCharged, feeCost: feeCost,
+      shipOut: shipOut, ret: ret, ad: ad,
+      preAd: preAd, profit: profit, margin: margin, roas: roas,
+      adCeiling: preAd, needSupply: needSupply, recommendedLocal: recommendedLocal,
+      monthlyProfit: profit * qty, monthlyRevenue: paid * qty,
+      verdict: verdict, saleFx: saleFx, costFx: costFx
+    };
+  }
+
+  /** 정산 대사 한 행 */
+  function reconcileRow(row, channelId, tolPct) {
+    var ch = feeById(channelId);
+    var paid = Number(row.paid) || 0;
+    var refund = Number(row.refund) || 0;
+    var actual = Number(row.actual);
+    var chargedPct = ch && ch.charged !== null ? ch.charged : 0;
+    var expected = paid - paid * chargedPct / 100 - refund;
+    var variance = actual - expected;
+    var variancePct = expected !== 0 ? variance / expected : null;
+    var tol = (Number(tolPct) || 0) / 100;
+    var status = "ok";
+    if (variancePct === null) status = "na";
+    else if (Math.abs(variancePct) <= tol) status = "ok";
+    else status = variance < 0 ? "short" : "over";
+    return {
+      expected: expected, variance: variance, variancePct: variancePct,
+      status: status, chargedPct: chargedPct
+    };
+  }
+
+  return {
+    CHECKED: CHECKED, FX: FX, CUR: CUR, FEE_DATA: FEE_DATA, DE_MINIMIS: DE_MINIMIS, FX_STEP: FX_STEP,
+    rate: rate, feeById: feeById, compute: compute, reconcileRow: reconcileRow,
+    pctPair: pctPair, netPctOf: netPctOf
+  };
+})();
+</script>
+
+<script id="ui">
+/* ============================================================
+   화면 연결 — 엔진(SELLERCALC)만 사용합니다.
+   ============================================================ */
+(function () {
+  "use strict";
+  var E = SELLERCALC;
+
+  /* 판매 링크: 준비되면 아래 문자열에 URL을 넣으세요. 비어 있으면 버튼이 비활성 상태로 남습니다. */
+  var LINKS = { kmong: "", gumroad: "" };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var nf0 = new Intl.NumberFormat("ko-KR", { maximumFractionDigits: 0 });
+  var nf2 = new Intl.NumberFormat("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  var state = {
+    costCur: "CNY", cost: 45, costFx: 197.5716, weight: 380, shipPerG: 12, packaging: 500,
+    dutyRate: 8, clearance: 0, deMinimis: true, deMinimisUsd: 150,
+    saleCur: "KRW", price: 24900, saleFx: 1, vatIncluded: true, vatRate: 10,
+    shipOut: 2500, qty: 300,
+    channel: "coupang", salePct: 10.8, payPct: 0, inclTax: false, taxRate: 10, recoverable: true,
+    channelRecoverable: true,
+    returnRate: 5, returnCost: 5000, adCost: 1500, targetMargin: 20, roundUnit: 100
+  };
+  var settleRows = [];
+
+  function won(n) {
+    if (n === null || n === undefined || !isFinite(n)) return "—";
+    var v = Math.round(n);
+    return (v < 0 ? "-" : "") + nf0.format(Math.abs(v)) + "원";
+  }
+  function money(n, cur) {
+    if (n === null || n === undefined || !isFinite(n)) return "—";
+    if (cur === "KRW") return nf0.format(n) + "원";
+    return (n < 0 ? "-" : "") + nf2.format(Math.abs(n)) + " " + cur;
+  }
+  function pct(n, d) {
+    if (n === null || n === undefined || !isFinite(n)) return "—";
+    return n.toFixed(d === undefined ? 1 : d) + "%";
+  }
+  function num(el) {
+    var v = parseFloat(String(el.value).replace(/[^0-9.\-]/g, ""));
+    return isFinite(v) ? v : 0;
+  }
+
+  // ── 선택지 채우기
+  function fillCurrencies() {
+    var codes = Object.keys(E.FX);
+    var opts = "";
+    for (var i = 0; i < codes.length; i++) {
+      opts += '<option value="' + codes[i] + '">' + codes[i] + " · " + (E.CUR[codes[i]] || codes[i]) + "</option>";
+    }
+    $("costCur").innerHTML = opts;
+    $("saleCur").innerHTML = opts;
+    $("costCur").value = state.costCur;
+    $("saleCur").value = state.saleCur;
+  }
+
+  function fillChannels() {
+    var opts = "";
+    for (var i = 0; i < E.FEE_DATA.length; i++) {
+      var c = E.FEE_DATA[i];
+      var badgeTxt = c.status === "official" ? "" : (c.status === "unknown" ? " (미확인)" : " (확인 필요)");
+      opts += '<option value="' + c.id + '">' + c.name + badgeTxt + "</option>";
+    }
+    $("channel").innerHTML = opts;
+    $("settleChannel").innerHTML = opts;
+    $("channel").value = state.channel;
+    var first = null;
+    for (var j = 0; j < E.FEE_DATA.length; j++) {
+      if (E.FEE_DATA[j].status !== "unknown") { first = E.FEE_DATA[j]; break; }
+    }
+    $("settleChannel").value = first ? first.id : "";
+  }
+
+  function applyChannel(id, keepManual) {
+    var c = E.feeById(id);
+    state.channel = id;
+    if (!c) return;
+    if (!keepManual || c.status !== "unknown") {
+      state.salePct = c.sale === null ? 0 : c.sale;
+      state.payPct = c.pay === null ? 0 : c.pay;
+      state.inclTax = !!c.inclTax;
+      state.taxRate = Math.round((c.taxRate || 0) * 1000) / 10;
+      state.channelRecoverable = !!c.recoverable;
+      if (c.currency !== state.saleCur) {
+        state.saleCur = c.currency;
+        $("saleCur").value = c.currency;
+      }
+      state.saleFx = E.rate(c.currency);
+      $("saleFx").value = state.saleFx;
+    }
+    $("salePct").value = state.salePct;
+    $("payPct").value = state.payPct;
+    $("vatRate").value = state.vatRate;
+    setSeg("incTaxY", "incTaxN", !!state.inclTax);
+    var basis = "결제금액 기준 · ";
+    basis += state.inclTax ? "요율에 부가세 포함" : "요율에 부가세 별도(청구 시 +10%)";
+    $("feeBasisNote").value = basis;
+    $("feeBasisHelp").textContent = c.status === "unknown"
+      ? "공개 자료로 확인하지 못한 채널입니다. 판매자센터 요율을 직접 입력하세요."
+      : (c.source + " · 확인일 " + c.checked);
+  }
+
+  function setSeg(onId, offId, on) {
+    $(onId).setAttribute("aria-pressed", on ? "true" : "false");
+    $(offId).setAttribute("aria-pressed", on ? "false" : "true");
+  }
+
+  // ── 입력 → 상태
+  function readForm() {
+    state.costCur = $("costCur").value;
+    state.cost = num($("cost"));
+    state.costFx = num($("costFx"));
+    state.weight = num($("weight"));
+    state.shipPerG = num($("shipPerG"));
+    state.packaging = num($("packaging"));
+    state.dutyRate = num($("dutyRate"));
+    state.clearance = num($("clearance"));
+    state.saleCur = $("saleCur").value;
+    state.price = num($("price"));
+    state.saleFx = num($("saleFx"));
+    state.vatRate = num($("vatRate"));
+    state.shipOut = num($("shipOut"));
+    state.qty = num($("qty"));
+    state.channel = $("channel").value;
+    state.salePct = num($("salePct"));
+    state.payPct = num($("payPct"));
+    state.returnRate = num($("returnRate"));
+    state.returnCost = num($("returnCost"));
+    state.adCost = num($("adCost"));
+    state.targetMargin = num($("targetMargin"));
+    state.roundUnit = parseInt($("roundUnit").value, 10) || 100;
+  }
+
+  function render() {
+    var r = E.compute(state);
+    var cur = state.saleCur;
+
+    $("netProfit").textContent = won(r.profit);
+    $("netProfit").className = "v " + (r.profit < 0 ? "bad" : (r.margin >= 0.15 ? "good" : (r.margin < 0.05 ? "warn" : "")));
+    $("netMarginLine").textContent = (r.margin === null ? "판매가를 입력하세요"
+      : "마진율 " + pct(r.margin * 100) + " · 매출(공급가) " + won(r.supply) + " 기준");
+
+    $("rPaid").textContent = won(r.paid);
+    $("rVat").textContent = "− " + won(r.vat);
+    $("rSupply").textContent = won(r.supply);
+    $("rFee").textContent = "− " + won(r.feeCost) + " (" + pct(r.feeNetPct, 2) + ")";
+    $("rLanded").textContent = "− " + won(r.landed);
+    $("rShip").textContent = "− " + won(r.shipOut);
+    $("rReturn").textContent = "− " + won(r.ret);
+    $("rAd").textContent = "− " + won(r.ad);
+    $("rNet").textContent = won(r.profit);
+
+    $("rCostKrw").textContent = won(r.costKrw);
+    $("rFreight").textContent = won(r.freight);
+    $("rDuty").textContent = r.free ? "0원 (목록통관 면세)" : won(r.duty);
+    $("dutyTag").textContent = r.free ? "" : "과세";
+    $("rImportVat").textContent = r.importVat > 0
+      ? won(r.importVat) + (state.recoverable ? " (공제 대상)" : " (비용)")
+      : "0원";
+    $("rLanded2").textContent = won(r.landed);
+    $("rFeePct").textContent = pct(r.feeChargedPct, 2) + " / " + pct(r.feeNetPct, 2);
+    $("rRoas").textContent = r.roas === null ? "광고 전 이익 0 이하" : r.roas.toFixed(2) + "배";
+    $("rAdCeil").textContent = r.adCeiling > 0 ? won(r.adCeiling) : "—";
+    $("rTarget").textContent = r.recommendedLocal === null ? "목표 마진이 수수료보다 큼" : money(r.recommendedLocal, cur);
+    $("rMonthly").textContent = r.monthlyRevenue > 0
+      ? won(r.monthlyProfit) + " (매출 " + won(r.monthlyRevenue) + ")"
+      : "—";
+
+    var v = $("verdict");
+    if (r.profit < 0) v.innerHTML = '<span class="badge bad">적자</span> 이 구조로는 팔수록 손해입니다. 판매가를 올리거나 광고비·배송비를 줄이세요.';
+    else if (r.margin < 0.05) v.innerHTML = '<span class="badge warn">위험</span> 남는 돈이 거의 없습니다. 반품 1건에 월 이익이 사라집니다.';
+    else if (r.margin < 0.15) v.innerHTML = '<span class="badge warn">주의</span> 구조는 성립하지만 여유가 적습니다. 광고비 상승에 취약합니다.';
+    else v.innerHTML = '<span class="badge good">양호</span> 광고비를 회수하고도 이익이 남는 구조입니다.';
+
+    var errs = [];
+    if (state.price <= 0) errs.push("판매가를 0보다 크게 입력하세요.");
+    if (state.salePct + state.payPct >= 100) errs.push("수수료율 합계가 100% 이상입니다.");
+    if (state.targetMargin >= 90) errs.push("목표 마진율은 90% 미만으로 입력하세요.");
+    if (state.costFx <= 0 || state.saleFx <= 0) errs.push("환율은 0보다 커야 합니다.");
+    $("err").textContent = errs.join(" ");
+
+    renderCompare(r);
+  }
+
+  function verdictHtml(r) {
+    if (r.profit < 0) return '<span class="st unknown">적자</span>';
+    if (r.margin < 0.05) return '<span class="st uncertain">위험</span>';
+    if (r.margin < 0.15) return '<span class="st uncertain">주의</span>';
+    return '<span class="st official">양호</span>';
+  }
+
+  function renderCompare(base) {
+    if (!$("compareBody")) return;
+    var rows = "";
+    for (var i = 0; i < E.FEE_DATA.length; i++) {
+      var c = E.FEE_DATA[i];
+      if (c.charged === null) continue;
+      var paidKrw = base.paid;
+      var vat = Math.max(0, state.vatRate) / 100;
+      var supply = c.market === "KR" ? paidKrw / (1 + vat) : paidKrw;
+      var feeCost = paidKrw * c.net / 100;
+      var profit = supply - feeCost - base.landed - base.shipOut - base.ret - base.ad;
+      var margin = supply > 0 ? profit / supply : null;
+      rows += "<tr>" +
+        "<td>" + c.name + "</td>" +
+        "<td>" + c.market + "</td>" +
+        '<td class="num">' + (c.sale === null ? "—" : pct(c.sale, 2)) + "</td>" +
+        '<td class="num">' + (c.pay === null ? "—" : pct(c.pay, 2)) + "</td>" +
+        '<td class="num">' + pct(c.charged, 2) + "</td>" +
+        '<td class="num">' + pct(c.net, 2) + "</td>" +
+        '<td class="num"><strong>' + won(profit) + "</strong></td>" +
+        '<td class="num">' + (margin === null ? "—" : pct(margin * 100)) + "</td>" +
+        "<td>" + verdictHtml({ profit: profit, margin: margin }) + "</td>" +
+        "</tr>";
+    }
+    $("compareBody").innerHTML = rows || '<tr><td colspan="9">표시할 채널이 없습니다.</td></tr>';
+  }
+
+  // ── 정산 대사
+  function renderSettle() {
+    var ch = $("settleChannel").value;
+    var tol = num($("settleTol"));
+    var body = "";
+    if (!settleRows.length) {
+      settleRows = [
+        { paid: 24900, refund: 0, actual: 21942 },
+        { paid: 49800, refund: 0, actual: 40684 },
+        { paid: 17900, refund: 0, actual: 15773 }
+      ];
+    }
+    var totalVar = 0, badCount = 0;
+    for (var i = 0; i < settleRows.length; i++) {
+      var row = settleRows[i];
+      var res = E.reconcileRow(row, ch, tol);
+      totalVar += res.variance;
+      var label = res.status === "ok" ? '<span class="st official">일치</span>'
+        : (res.status === "short" ? '<span class="st unknown">누락 의심</span>'
+          : (res.status === "over" ? '<span class="st uncertain">초과 입금</span>' : "—"));
+      if (res.status === "short" || res.status === "over") badCount++;
+      body += "<tr>" +
+        "<td>" + (i + 1) + "</td>" +
+        '<td class="num"><input type="number" step="1" value="' + (row.paid || 0) + '" data-idx="' + i + '" data-f="paid"></td>' +
+        '<td class="num"><input type="number" step="1" value="' + (row.refund || 0) + '" data-idx="' + i + '" data-f="refund"></td>' +
+        '<td class="num"><input type="number" step="1" value="' + (row.actual === "" ? "" : row.actual) + '" data-idx="' + i + '" data-f="actual"></td>' +
+        '<td class="num">' + won(res.expected) + "</td>" +
+        '<td class="num"><strong>' + won(res.variance) + "</strong></td>" +
+        '<td class="num">' + (res.variancePct === null ? "—" : pct(res.variancePct * 100, 2)) + "</td>" +
+        "<td>" + label + "</td>" +
+        '<td><button type="button" class="btn" data-del="' + i + '" aria-label="행 삭제">×</button></td>' +
+        "</tr>";
+    }
+    $("settleBody").innerHTML = body;
+    $("settleSummary").textContent = "차액 합계 " + won(totalVar) + " · 불일치 " + badCount + "건 / " + settleRows.length + "건";
+  }
+
+  // ── 수수료 표
+  function renderFees() {
+    var rows = "";
+    for (var i = 0; i < E.FEE_DATA.length; i++) {
+      var c = E.FEE_DATA[i];
+      var st = c.status === "official" ? '<span class="st official">공식 확인</span>'
+        : (c.status === "unknown" ? '<span class="st unknown">미확인</span>'
+          : '<span class="st uncertain">확인 필요</span>');
+      rows += "<tr>" +
+        "<td><strong>" + c.name + "</strong></td>" +
+        "<td>" + c.market + "</td>" +
+        "<td>" + c.currency + "</td>" +
+        '<td class="num">' + (c.sale === null ? "—" : pct(c.sale, 2)) + "</td>" +
+        '<td class="num">' + (c.pay === null ? "—" : pct(c.pay, 2)) + "</td>" +
+        '<td class="num">' + (c.inclTax ? "세금 포함" : "세금 별도") + "</td>" +
+        '<td class="num">' + (c.charged === null ? "—" : pct(c.charged, 2)) + "</td>" +
+        '<td class="num">' + (c.net === null ? "—" : pct(c.net, 2)) + "</td>" +
+        '<td class="num">' + c.checked + "</td>" +
+        "<td>" + st + "</td>" +
+        '<td><a href="' + c.source + '" target="_blank" rel="noopener nofollow">' + c.sourceLabel + "</a></td>" +
+        "</tr>";
+    }
+    $("feeBody").innerHTML = rows;
+  }
+
+  // ── CTA 링크
+  function wireCta() {
+    var pairs = [["ctaKmong", LINKS.kmong, "ctaKmongNote"], ["ctaGumroad", LINKS.gumroad, "ctaGumroadNote"]];
+    for (var i = 0; i < pairs.length; i++) {
+      var el = $(pairs[i][0]);
+      var url = pairs[i][1];
+      if (el && url) {
+        el.setAttribute("href", url);
+        el.removeAttribute("aria-disabled");
+        var note = $(pairs[i][2]);
+        if (note) note.style.display = "none";
+      } else if (el) {
+        el.addEventListener("click", function (ev) { ev.preventDefault(); });
+      }
+    }
+  }
+
+  // ── 복사
+  function copyResult() {
+    var r = E.compute(state);
+    var lines = [
+      "마진정석 셀러 실마진 계산기 결과 (요율 확인일 " + E.CHECKED + ")",
+      "채널: " + (E.feeById(state.channel) ? E.feeById(state.channel).name : state.channel),
+      "판매가: " + money(state.price, state.saleCur) + " (환율 " + state.saleFx + ")",
+      "고객 결제액: " + won(r.paid) + " / 공급가: " + won(r.supply) + " / 부가세: " + won(r.vat),
+      "수수료: " + won(r.feeCost) + " (실질 " + pct(r.feeNetPct, 2) + ")",
+      "착지원가: " + won(r.landed) + " / 배송: " + won(r.shipOut) + " / 반품: " + won(r.ret) + " / 광고: " + won(r.ad),
+      "건당 순이익: " + won(r.profit) + " (마진율 " + pct((r.margin || 0) * 100) + ")",
+      "손익분기 ROAS: " + (r.roas === null ? "-" : r.roas.toFixed(2)),
+      "권장 판매가(목표 " + state.targetMargin + "%): " + (r.recommendedLocal === null ? "-" : money(r.recommendedLocal, state.saleCur))
+    ];
+    var text = lines.join("\n");
+    var done = function () { toast("결과를 복사했습니다"); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+  function fallbackCopy(text, done) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); done(); } catch (e) { toast("복사에 실패했습니다. 결과를 직접 선택해 주세요."); }
+    document.body.removeChild(ta);
+  }
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $("toast");
+    if (!t) return;
+    t.textContent = msg;
+    t.className = "toast on";
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.className = "toast"; }, 2200);
+  }
+
+  // ── 이벤트
+  function bind() {
+    var ids = ["cost", "costFx", "weight", "shipPerG", "packaging", "dutyRate", "clearance",
+      "price", "saleFx", "shipOut", "qty", "salePct", "payPct", "returnRate", "returnCost",
+      "adCost", "targetMargin", "vatRate"];
+    for (var i = 0; i < ids.length; i++) {
+      if (!$(ids[i])) continue;
+      $(ids[i]).addEventListener("input", function () { readForm(); render(); });
+      $(ids[i]).addEventListener("change", function () { readForm(); render(); });
+    }
+    $("roundUnit").addEventListener("change", function () { readForm(); render(); });
+
+    $("costCur").addEventListener("change", function () {
+      state.costCur = this.value;
+      state.costFx = E.rate(this.value);
+      $("costFx").value = state.costFx;
+      readForm(); render();
+    });
+    $("saleCur").addEventListener("change", function () {
+      state.saleCur = this.value;
+      state.saleFx = E.rate(this.value);
+      $("saleFx").value = state.saleFx;
+      readForm(); render();
+    });
+    $("channel").addEventListener("change", function () {
+      applyChannel(this.value, true);
+      readForm(); render();
+    });
+
+    $("vatIn").addEventListener("click", function () { state.vatIncluded = true; setSeg("vatIn", "vatEx", true); render(); });
+    $("vatEx").addEventListener("click", function () { state.vatIncluded = false; setSeg("vatIn", "vatEx", false); render(); });
+    $("deminOn").addEventListener("click", function () { state.deMinimis = true; setSeg("deminOn", "deminOff", true); render(); });
+    $("deminOff").addEventListener("click", function () { state.deMinimis = false; setSeg("deminOn", "deminOff", false); render(); });
+    $("incTaxY").addEventListener("click", function () { state.inclTax = true; setSeg("incTaxY", "incTaxN", true); $("feeBasisNote").value = "결제금액 기준 · 요율에 부가세 포함"; render(); });
+    $("incTaxN").addEventListener("click", function () { state.inclTax = false; setSeg("incTaxY", "incTaxN", false); $("feeBasisNote").value = "결제금액 기준 · 요율에 부가세 별도(청구 시 +10%)"; render(); });
+    $("deductY").addEventListener("click", function () { state.recoverable = true; setSeg("deductY", "deductN", true); render(); });
+    $("deductN").addEventListener("click", function () { state.recoverable = false; setSeg("deductY", "deductN", false); render(); });
+
+    $("printBtn").addEventListener("click", function () { window.print(); });
+    $("copyBtn").addEventListener("click", copyResult);
+    $("resetBtn").addEventListener("click", function () { location.reload(); });
+
+    $("settleChannel").addEventListener("change", renderSettle);
+    $("settleTol").addEventListener("input", renderSettle);
+    $("addSettle").addEventListener("click", function () {
+      settleRows.push({ paid: 0, refund: 0, actual: 0 });
+      renderSettle();
+    });
+    $("clearSettle").addEventListener("click", function () {
+      settleRows = [];
+      renderSettle();
+    });
+    if ($("settleBody")) {
+      $("settleBody").addEventListener("input", function (ev) {
+        var t = ev.target;
+        if (!t || !t.getAttribute) return;
+        var idx = t.getAttribute("data-idx");
+        var f = t.getAttribute("data-f");
+        if (idx === null || !f) return;
+        settleRows[Number(idx)][f] = parseFloat(t.value) || 0;
+        renderSettle();
+      });
+      $("settleBody").addEventListener("click", function (ev) {
+        var t = ev.target;
+        if (!t || !t.getAttribute) return;
+        var d = t.getAttribute("data-del");
+        if (d === null) return;
+        settleRows.splice(Number(d), 1);
+        if (!settleRows.length) settleRows = [{ paid: 0, refund: 0, actual: 0 }];
+        renderSettle();
+      });
+    }
+  }
+
+  function init() {
+    fillCurrencies();
+    fillChannels();
+    applyChannel(state.channel, false);
+    bind();
+    renderFees();
+    renderSettle();
+    wireCta();
+    readForm();
+    render();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+
+  // 테스트에서 호출할 수 있도록 노출
+  window.__SELLER_UI__ = { state: state, render: render, readForm: readForm, renderSettle: renderSettle, init: init };
+})();
+</script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "name": "마진정석 셀러 실마진 계산기",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "All",
+      "inLanguage": "ko-KR",
+      "description": "판매가·매입가·환율·채널 수수료·관부가세·반품·광고비를 반영해 건당 순이익, 마진율, 손익분기 ROAS, 권장 판매가를 계산하는 무료 도구입니다.",
+      "offers": {"@type": "Offer", "price": "0", "priceCurrency": "KRW"},
+      "featureList": [
+        "쿠팡·네이버 스마트스토어·쇼피·아마존 수수료 반영",
+        "다통화 매입가·판매가 환산",
+        "관부가세와 목록통관 면세 반영",
+        "손익분기 ROAS·광고비 상한",
+        "정산 차액 점검"
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {"@type": "Question", "name": "쿠팡 판매수수료는 몇 %인가요?",
+         "acceptedAnswer": {"@type": "Answer", "text": "쿠팡 마켓플레이스 안내 기준으로 카테고리에 따라 4~10.9%입니다. 수수료는 고객이 실제 결제한 최종 금액에 부과되며, 배송비를 제외한 월 매출이 100만원 이상이면 월 55,000원(VAT 포함)의 서비스 이용료가 별도로 부과됩니다."}},
+        {"@type": "Question", "name": "손익분기 ROAS는 어떻게 계산하나요?",
+         "acceptedAnswer": {"@type": "Answer", "text": "손익분기 ROAS = 결제액 ÷ (공급가 − 수수료 − 착지원가 − 배송비 − 반품 기대비용). 값이 7.0이면 매출의 약 14%까지 광고비로 쓸 수 있다는 뜻입니다."}},
+        {"@type": "Question", "name": "수수료에도 부가세가 붙나요?",
+         "acceptedAnswer": {"@type": "Answer", "text": "국내 채널은 수수료에 부가세 10%가 붙어 청구됩니다. 과세사업자는 이를 매입세액으로 공제받으므로 정산서에서 빠지는 금액과 실제 비용이 다릅니다. 간이·면세사업자는 공제되지 않습니다."}},
+        {"@type": "Question", "name": "관부가세는 언제 붙나요?",
+         "acceptedAnswer": {"@type": "Answer", "text": "자가사용 목적의 150달러 이하(미국발 200달러 이하) 물품은 목록통관으로 관세·부가세가 면제됩니다. 국내 판매 목적 수입은 금액과 무관하게 과세 대상입니다."}},
+        {"@type": "Question", "name": "입력한 값이 서버로 전송되나요?",
+         "acceptedAnswer": {"@type": "Answer", "text": "아니요. 모든 계산은 브라우저 안에서만 실행되며 입력값을 전송하거나 저장하지 않습니다. 회원가입과 파일 업로드 기능도 없습니다."}}
+      ]
+    }
+  ]
+}
+</script>
+</body>
+</html>

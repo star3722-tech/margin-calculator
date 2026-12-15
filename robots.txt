@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://star3722-tech.github.io/margin-calculator/sitemap.xml
